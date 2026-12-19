@@ -1,0 +1,1072 @@
+{
+  "generatedAt": "2026-12-18T00:37:46.944Z",
+  "generatedBy": "scripts/emit-schemas.mjs",
+  "toolCount": 14,
+  "tools": [
+    {
+      "name": "camunda_server_info",
+      "title": "Which Camunda is this?",
+      "description": "Report which Camunda engine this server is connected to before you use any other tool. Returns the resolved major version (7 or 8), the engine version string, the base URL, the auth mode, and a capabilities object saying which features this engine actually supports (native business id, history, tenants, batch operations, incident retry). Call this first when you do not already know the version, and again if another tool returns VERSION_UNSUPPORTED.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_list_process_definitions",
+      "title": "List deployed processes",
+      "description": "List deployed process definitions — the catalogue of what can be started. Use this to turn a human process name into a processId or definitionKey; never guess ids. By default only the latest version of each process is returned. This tool never returns instances; to see running work use camunda_list_instances or camunda_diagnose_instance.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "processId": {
+            "description": "Exact BPMN process id, e.g. 'order-approval'.",
+            "type": "string"
+          },
+          "nameContains": {
+            "description": "Case-insensitive substring of the definition name, e.g. 'order'.",
+            "type": "string"
+          },
+          "latestOnly": {
+            "description": "Return only the newest version of each process. Default true.",
+            "type": "boolean"
+          },
+          "includeSuspended": {
+            "description": "Include suspended definitions. Default false.",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "Page size. Defaults to the server's configured page size, hard cap 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Number of rows to skip. Use with a truncated response's nextOffset.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sort": {
+            "description": "Default version_desc.",
+            "type": "string",
+            "enum": [
+              "version_desc",
+              "name_asc",
+              "deployed_desc"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_get_process_definition",
+      "title": "Read one process definition",
+      "description": "Read one process definition's metadata: name, version, version tag, deployment, resource name, tenant, history TTL, and optionally the BPMN XML or a flat element list. Use includeElements when you need to know which activity ids exist before diagnosing an instance; use includeBpmn when you need the source XML (for example to change and redeploy it). Requires either definitionKey or processId.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "definitionKey": {
+            "description": "The unique handle of one deployed version (v7 processDefinition.id, v8 processDefinitionKey).",
+            "type": "string"
+          },
+          "processId": {
+            "description": "The BPMN process id; combine with version.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Only with processId. Default latest.",
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "latest"
+              }
+            ]
+          },
+          "includeBpmn": {
+            "description": "Include the BPMN 2.0 XML. Default false.",
+            "type": "boolean"
+          },
+          "includeElements": {
+            "description": "Include a flat list of elements with ids, names and types. Default false.",
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_list_instances",
+      "title": "Find process instances",
+      "description": "Find process instances. Use businessId when the user refers to a business reference (an order number, a ticket, a case, a place name — any string the process was started with); it is matched exactly and no format is assumed. Use processId + state to sweep a whole process. Returns one summary row per instance, not the details — to understand why one instance is stuck, follow with camunda_diagnose_instance.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "businessId": {
+            "description": "Exact business reference. Any string; do not reformat or trim it beyond what the user gave.",
+            "type": "string"
+          },
+          "processId": {
+            "description": "BPMN process id.",
+            "type": "string"
+          },
+          "definitionKey": {
+            "description": "One specific deployed version.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Default active.",
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "terminated",
+              "incident",
+              "any"
+            ]
+          },
+          "startedAfter": {
+            "description": "ISO-8601 timestamp.",
+            "type": "string"
+          },
+          "startedBefore": {
+            "description": "ISO-8601 timestamp.",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Exact variable matches, AND-ed together. Values are compared as strings.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ]
+            }
+          },
+          "limit": {
+            "description": "Page size. Defaults to the server's configured page size, hard cap 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Number of rows to skip. Use with a truncated response's nextOffset.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sort": {
+            "description": "Default started_desc.",
+            "type": "string",
+            "enum": [
+              "started_desc",
+              "started_asc"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_diagnose_instance",
+      "title": "Diagnose one instance",
+      "description": "The main diagnostic tool: explain where one process instance is and why. Accepts a businessId or an instanceKey. Returns the instance state, the activity it is sitting on now (all of them if several tokens are active), its variables, its open incidents with the error message and the failing activity, its open user tasks with assignee and candidate groups, and a one-sentence summary you can quote to a human. If a businessId matches more than one instance, every match is returned with ambiguous: true — pick one and call again with its instanceKey. Makes several upstream calls; call it once per instance rather than in a loop over many instances.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "businessId": {
+            "description": "Exact business reference as stored on the instance. Any string, no assumed format.",
+            "type": "string"
+          },
+          "instanceKey": {
+            "description": "The instance key/id.",
+            "type": "string"
+          },
+          "definitionKey": {
+            "description": "Narrow a businessId search to one deployed version.",
+            "type": "string"
+          },
+          "includeVariables": {
+            "description": "Default true.",
+            "type": "boolean"
+          },
+          "variableNames": {
+            "description": "Whitelist of variable names. Strongly recommended for wide instances.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includeHistory": {
+            "description": "Include the audit trail. Default false.",
+            "type": "boolean"
+          },
+          "includeUserTasks": {
+            "description": "Default true.",
+            "type": "boolean"
+          },
+          "includeIncidents": {
+            "description": "Default true.",
+            "type": "boolean"
+          },
+          "maxIncidents": {
+            "description": "Default 20.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "maxTasks": {
+            "description": "Default 20.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_list_incidents",
+      "title": "List incidents",
+      "description": "List open (or resolved) incidents across instances — use this to answer 'what is broken right now', not to explain one instance. Each row names the failing activity, the error message, the job, and the instance it belongs to. For one instance use camunda_diagnose_instance instead.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "processId": {
+            "type": "string"
+          },
+          "definitionKey": {
+            "type": "string"
+          },
+          "instanceKey": {
+            "type": "string"
+          },
+          "businessId": {
+            "description": "Exact business reference; resolved to instances first.",
+            "type": "string"
+          },
+          "errorType": {
+            "description": "Engine-specific incident type, e.g. failedJob on Camunda 7 or UNHANDLED_ERROR_EVENT on Camunda 8. Default any.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Default open.",
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "any"
+            ]
+          },
+          "since": {
+            "description": "ISO-8601 timestamp.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Page size. Defaults to the server's configured page size, hard cap 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Number of rows to skip. Use with a truncated response's nextOffset.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_list_user_tasks",
+      "title": "List user tasks",
+      "description": "List human tasks. Filter by instance, process, assignee, or candidate group. Use it for 'what is waiting on people', and use camunda_diagnose_instance when you need one instance's whole picture.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "instanceKey": {
+            "type": "string"
+          },
+          "processId": {
+            "type": "string"
+          },
+          "definitionKey": {
+            "type": "string"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "candidateGroup": {
+            "type": "string"
+          },
+          "unassigned": {
+            "description": "Only tasks with no assignee. Default false.",
+            "type": "boolean"
+          },
+          "nameContains": {
+            "type": "string"
+          },
+          "dueBefore": {
+            "description": "ISO-8601 timestamp.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Page size. Defaults to the server's configured page size, hard cap 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Number of rows to skip. Use with a truncated response's nextOffset.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sort": {
+            "description": "Default created_desc.",
+            "type": "string",
+            "enum": [
+              "created_desc",
+              "due_asc"
+            ]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_get_variables",
+      "title": "Read instance variables",
+      "description": "Read the variables of one instance (or one scope inside it). Values are returned as stored, with their type. Large values are truncated unless includeLarge is set — check truncated before relying on a value. Read-only and safe to call repeatedly.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "instanceKey": {
+            "type": "string",
+            "description": "The instance key/id."
+          },
+          "scopeKey": {
+            "description": "Read one element's local scope instead of the instance root.",
+            "type": "string"
+          },
+          "names": {
+            "description": "Whitelist of variable names.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nameContains": {
+            "description": "Substring filter on the variable name.",
+            "type": "string"
+          },
+          "includeLarge": {
+            "description": "Return full values instead of truncating at 2000 characters. Default false.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instanceKey"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_list_deployments",
+      "title": "List deployments",
+      "description": "List recent deployments with the definitions each one created. Use it to confirm what is actually live after a deploy, or to find who deployed a broken version and when. For the catalogue of startable processes use camunda_list_process_definitions. Camunda 8 has no deployment list endpoint in its /v2 API and answers VERSION_UNSUPPORTED — use the process definition list there.",
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "processId": {
+            "description": "Only deployments that created this process.",
+            "type": "string"
+          },
+          "since": {
+            "description": "ISO-8601 timestamp; only deployments at or after it.",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Page size. Defaults to the server's configured page size, hard cap 100.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "description": "Number of rows to skip. Use with a truncated response's nextOffset.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_build_bpmn",
+      "title": "Generate and validate BPMN",
+      "description": "Build BPMN 2.0 XML from a structured process description and validate it. Nothing is deployed and no id is created — this is the safe way to see the XML first. Describe the process as a list of elements and the flows between them; do not write XML by hand. The output is version-correct: Camunda 7 gets camunda: attributes, an external-task service task and camunda:historyTimeToLive (required at deploy time); Camunda 8 gets zeebe: task definitions and assignment. Diagram layout is included so the file opens in Modeler/Cockpit. valid:false lists every problem with the element id that caused it — fix and call again.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "processId": {
+            "type": "string",
+            "description": "BPMN process id, e.g. 'order-approval'."
+          },
+          "name": {
+            "type": "string",
+            "description": "Human name, e.g. 'Order approval'."
+          },
+          "documentation": {
+            "type": "string"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Unique id, referenced by flows. Letters, digits, underscore or dash."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "startEvent",
+                    "endEvent",
+                    "userTask",
+                    "serviceTask",
+                    "scriptTask",
+                    "businessRuleTask",
+                    "sendTask",
+                    "receiveTask",
+                    "manualTask",
+                    "exclusiveGateway",
+                    "parallelGateway",
+                    "inclusiveGateway",
+                    "eventBasedGateway",
+                    "subProcess",
+                    "callActivity",
+                    "intermediateCatchEvent",
+                    "intermediateThrowEvent",
+                    "boundaryEvent"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "assignee": {
+                  "description": "userTask: the single user who owns it.",
+                  "type": "string"
+                },
+                "candidateGroups": {
+                  "description": "userTask: groups that can claim it.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "formKey": {
+                  "description": "userTask: form id.",
+                  "type": "string"
+                },
+                "jobType": {
+                  "description": "serviceTask: Camunda 8 task definition type, or Camunda 7 external task topic.",
+                  "type": "string"
+                },
+                "retries": {
+                  "description": "serviceTask: Camunda 8 only; ignored with a warning on Camunda 7.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "script": {
+                  "description": "scriptTask: the inline script body. Required on Camunda 7; Camunda 8 refuses inline scripts, so use a serviceTask there.",
+                  "type": "string"
+                },
+                "scriptFormat": {
+                  "description": "scriptTask: script language. Default javascript.",
+                  "type": "string"
+                },
+                "calledElement": {
+                  "description": "callActivity: the process id to call.",
+                  "type": "string"
+                },
+                "attachedTo": {
+                  "description": "boundaryEvent: id of the activity it hangs on.",
+                  "type": "string"
+                },
+                "cancelActivity": {
+                  "description": "boundaryEvent: default true.",
+                  "type": "boolean"
+                },
+                "eventDefinition": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "timer",
+                        "message",
+                        "signal",
+                        "error",
+                        "escalation",
+                        "terminate"
+                      ]
+                    },
+                    "timer": {
+                      "type": "object",
+                      "properties": {
+                        "duration": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "cycle": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                "documentation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "type"
+              ]
+            },
+            "description": "The steps. Describe the process as elements, never as XML."
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string",
+                  "description": "Source element id."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Target element id."
+                },
+                "condition": {
+                  "description": "FEEL/expression condition, e.g. ${amount > 100} on Camunda 7.",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ]
+            },
+            "description": "Connections between elements."
+          }
+        },
+        "required": [
+          "processId",
+          "name",
+          "elements",
+          "flows"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_deploy_process",
+      "title": "Generate and deploy a process",
+      "description": "Generate and deploy a process in one call: give it a spec (the same shape camunda_build_bpmn takes) or a bpmnXml string, and it validates, deploys, and returns the deployment id plus the deployed definition keys. Defaults to apply:\"preview\", which validates and returns the XML summary and a previewHash without deploying; call again with apply:\"execute\" and that expectedHash to deploy. Deploying creates a new definition version — it never replaces one, and this server cannot undo it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "spec"
+                  },
+                  "spec": {
+                    "type": "object",
+                    "properties": {
+                      "processId": {
+                        "type": "string",
+                        "description": "BPMN process id, e.g. 'order-approval'."
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "Human name, e.g. 'Order approval'."
+                      },
+                      "documentation": {
+                        "type": "string"
+                      },
+                      "elements": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "Unique id, referenced by flows. Letters, digits, underscore or dash."
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "startEvent",
+                                "endEvent",
+                                "userTask",
+                                "serviceTask",
+                                "scriptTask",
+                                "businessRuleTask",
+                                "sendTask",
+                                "receiveTask",
+                                "manualTask",
+                                "exclusiveGateway",
+                                "parallelGateway",
+                                "inclusiveGateway",
+                                "eventBasedGateway",
+                                "subProcess",
+                                "callActivity",
+                                "intermediateCatchEvent",
+                                "intermediateThrowEvent",
+                                "boundaryEvent"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "assignee": {
+                              "description": "userTask: the single user who owns it.",
+                              "type": "string"
+                            },
+                            "candidateGroups": {
+                              "description": "userTask: groups that can claim it.",
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "formKey": {
+                              "description": "userTask: form id.",
+                              "type": "string"
+                            },
+                            "jobType": {
+                              "description": "serviceTask: Camunda 8 task definition type, or Camunda 7 external task topic.",
+                              "type": "string"
+                            },
+                            "retries": {
+                              "description": "serviceTask: Camunda 8 only; ignored with a warning on Camunda 7.",
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "script": {
+                              "description": "scriptTask: the inline script body. Required on Camunda 7; Camunda 8 refuses inline scripts, so use a serviceTask there.",
+                              "type": "string"
+                            },
+                            "scriptFormat": {
+                              "description": "scriptTask: script language. Default javascript.",
+                              "type": "string"
+                            },
+                            "calledElement": {
+                              "description": "callActivity: the process id to call.",
+                              "type": "string"
+                            },
+                            "attachedTo": {
+                              "description": "boundaryEvent: id of the activity it hangs on.",
+                              "type": "string"
+                            },
+                            "cancelActivity": {
+                              "description": "boundaryEvent: default true.",
+                              "type": "boolean"
+                            },
+                            "eventDefinition": {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "timer",
+                                    "message",
+                                    "signal",
+                                    "error",
+                                    "escalation",
+                                    "terminate"
+                                  ]
+                                },
+                                "timer": {
+                                  "type": "object",
+                                  "properties": {
+                                    "duration": {
+                                      "type": "string"
+                                    },
+                                    "date": {
+                                      "type": "string"
+                                    },
+                                    "cycle": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "code": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "type"
+                              ]
+                            },
+                            "documentation": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type"
+                          ]
+                        },
+                        "description": "The steps. Describe the process as elements, never as XML."
+                      },
+                      "flows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "from": {
+                              "type": "string",
+                              "description": "Source element id."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "Target element id."
+                            },
+                            "condition": {
+                              "description": "FEEL/expression condition, e.g. ${amount > 100} on Camunda 7.",
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ]
+                        },
+                        "description": "Connections between elements."
+                      }
+                    },
+                    "required": [
+                      "processId",
+                      "name",
+                      "elements",
+                      "flows"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "spec"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "bpmnXml"
+                  },
+                  "bpmnXml": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "bpmnXml"
+                ]
+              }
+            ],
+            "description": "Either a structured spec or ready BPMN XML."
+          },
+          "deploymentName": {
+            "type": "string"
+          },
+          "tenantId": {
+            "description": "Camunda 7 tenant id. Ignored on Camunda 8 unless multi-tenancy is on.",
+            "type": "string"
+          },
+          "duplicateFiltering": {
+            "description": "Camunda 7 only: skip deployment if the same resource is unchanged. Default true.",
+            "type": "boolean"
+          },
+          "apply": {
+            "description": "Default \"preview\": nothing is changed and you get a previewHash. Pass \"execute\" with that exact hash to apply.",
+            "type": "string",
+            "enum": [
+              "preview",
+              "execute"
+            ]
+          },
+          "expectedHash": {
+            "description": "Required when apply is \"execute\": the previewHash from the matching preview call.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_start_instance",
+      "title": "Start a process instance",
+      "description": "Start a process instance and return its instanceKey. Use processId (with an optional version, default latest) or an exact definitionKey. Pass businessId whenever the caller has a business reference — any string, no format is assumed; it is what makes the instance findable later by camunda_diagnose_instance. Variables are typed explicitly. Preview first: apply:\"preview\" returns the resolved definition, the variables and a previewHash without starting anything.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "processId": {
+            "description": "BPMN process id; the latest version is used unless version is given.",
+            "type": "string"
+          },
+          "definitionKey": {
+            "description": "One exact deployed version; mutually exclusive with processId.",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "const": "latest"
+              }
+            ]
+          },
+          "businessId": {
+            "description": "Business reference stored with the instance. Free-form string.",
+            "type": "string"
+          },
+          "variables": {
+            "description": "Variables as a plain object: {\"amount\": 250, \"customer\": \"acme\"}.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "apply": {
+            "description": "Default \"preview\": nothing is changed and you get a previewHash. Pass \"execute\" with that exact hash to apply.",
+            "type": "string",
+            "enum": [
+              "preview",
+              "execute"
+            ]
+          },
+          "expectedHash": {
+            "description": "Required when apply is \"execute\": the previewHash from the matching preview call.",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_resolve_incidents",
+      "title": "Resolve incidents",
+      "description": "Resolve incidents by retrying the failed job or by cancelling the instance. strategy:\"retry\" raises the job's retries and lets the engine continue — use it when the cause is fixed (worker redeployed, external system back). strategy:\"cancel\" cancels the instance and is irreversible. Works on one incident or every open incident of one instance. Always preview first.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "incidentKey": {
+            "description": "Resolve only this incident.",
+            "type": "string"
+          },
+          "instanceKey": {
+            "description": "Resolve every open incident of this instance.",
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "retry",
+              "cancel"
+            ],
+            "description": "retry is safe-ish and reversible by the engine; cancel is irreversible."
+          },
+          "retries": {
+            "description": "With retry: how many retries to grant. Camunda 7 default 3, Camunda 8 default 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "apply": {
+            "description": "Default \"preview\": nothing is changed and you get a previewHash. Pass \"execute\" with that exact hash to apply.",
+            "type": "string",
+            "enum": [
+              "preview",
+              "execute"
+            ]
+          },
+          "expectedHash": {
+            "description": "Required when apply is \"execute\": the previewHash from the matching preview call.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "camunda_cancel_instance",
+      "title": "Cancel a process instance",
+      "description": "Cancel one running instance with a reason. Irreversible. Requires apply:\"execute\" with the hash from a prior preview. If you are cancelling because of a failed job, camunda_resolve_incidents with strategy:\"cancel\" is the narrower tool.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "instanceKey": {
+            "type": "string",
+            "description": "The instance key/id to cancel."
+          },
+          "reason": {
+            "description": "Stored as the delete reason and visible in history.",
+            "type": "string"
+          },
+          "apply": {
+            "description": "Default \"preview\": nothing is changed and you get a previewHash. Pass \"execute\" with that exact hash to apply.",
+            "type": "string",
+            "enum": [
+              "preview",
+              "execute"
+            ]
+          },
+          "expectedHash": {
+            "description": "Required when apply is \"execute\": the previewHash from the matching preview call.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instanceKey"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    }
+  ]
+}

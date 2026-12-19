@@ -1,0 +1,60 @@
+{
+  "name": "@ahmed-khiter/camunda-workflow-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Camunda 7 and 8: read process state, diagnose instances by business id, generate and deploy BPMN.",
+  "author": "Ahmed Khaled Atyia",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "camunda-workflow-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').chmodSync('dist/index.js', 0o755)\"",
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "docs:schema": "node scripts/emit-schemas.mjs > docs/tool-contract.json",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmed-khiter/camunda-workflow-mcp.git"
+  },
+  "homepage": "https://github.com/ahmed-khiter/camunda-workflow-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/ahmed-khiter/camunda-workflow-mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "camunda",
+    "camunda7",
+    "camunda8",
+    "bpmn",
+    "workflow",
+    "zeebe",
+    "claude"
+  ]
+}
